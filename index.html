@@ -13,9 +13,9 @@
 <link rel="preload" as="image" href="icon-360.jpg">
 <link rel="preload" as="image" href="wallet.png">
 <link rel="preload" as="image" href="coin.png">
-<link rel="stylesheet" href="app.css?v=27">
+<link rel="stylesheet" href="app.css?v=35">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=27" defer></script>
+<script src="app.js?v=35" defer></script>
 </head>
 <body>
 
@@ -64,7 +64,7 @@
 <section id="scr-main" class="screen" hidden>
   <div class="form" id="form">
   <header class="balance">
-    <div class="bal-day-label">📅 Можно тратить в день</div>
+    <div class="bal-day-label">📅 Можно тратить в день <span class="bal-more" aria-hidden="true">📈</span></div>
     <div class="bal-day" id="bal-perday">—</div>
     <div class="bal-cols">
       <div class="bal-col"><div class="bal-col-label">👛 Наличные</div><div class="bal-col-value" id="bal-cash">—</div></div>
@@ -102,11 +102,80 @@
   <button class="btn btn-primary btn-save" id="save" type="button" disabled>Введите сумму</button>
   </div>
 
-  <section class="recent" id="recent-wrap" hidden>
-    <h2>Последние наличные</h2>
-    <ul id="recent"></ul>
+</section>
+
+<!-- Операции за период -->
+<section id="scr-ops" class="screen tabbed" hidden>
+  <div class="page-head">
+    <h1>Операции</h1>
+    <div class="period">
+      <button type="button" class="per-btn" id="ops-prev" aria-label="Раньше">‹</button>
+      <span id="ops-period">—</span>
+      <button type="button" class="per-btn" id="ops-next" aria-label="Позже">›</button>
+    </div>
+  </div>
+  <section class="unknown" id="ops-unknown-wrap" hidden>
+    <h2>⚠️ SMS не разобраны</h2>
+    <ul class="ops" id="ops-unknown"></ul>
+  </section>
+  <div id="ops-list"></div>
+  <p class="muted center-text" id="ops-empty" hidden>За этот период операций нет</p>
+</section>
+
+<!-- Расходы по категориям (как «По месяцам») -->
+<section id="scr-spent" class="screen tabbed" hidden>
+  <div class="page-head">
+    <h1>Расходы</h1>
+    <div class="period">
+      <button type="button" class="per-btn" id="sp-prev" aria-label="Раньше">‹</button>
+      <span id="sp-month">—</span>
+      <button type="button" class="per-btn" id="sp-next" aria-label="Позже">›</button>
+    </div>
+  </div>
+  <div class="sp-total" id="sp-total"></div>
+  <div class="sp-tools"><div id="sp-view"></div><button type="button" class="btn-lim" id="sp-lim">🎯 Лимиты</button></div>
+  <div class="pie" id="sp-pie" hidden></div>
+  <ul class="bars" id="sp-list"></ul>
+  <div class="sp-income" id="sp-income"></div>
+  <p class="muted small">Месяц учёта — с 10-го по 9-е, как на листе «По месяцам». Нажмите на категорию — покажу её операции.</p>
+</section>
+
+<!-- Сверка с банком -->
+<section id="scr-recon" class="screen tabbed" hidden>
+  <div class="page-head"><h1>Сверка с банком</h1></div>
+  <p class="muted small">Введите, сколько сейчас показывает банк. Если не совпадает — приложение запишет корректировку на «Сводку».</p>
+  <div class="recon-card">
+    <div class="recon-row"><span>💳 Карта по таблице</span><b id="rc-card">—</b></div>
+    <label class="field"><span>По банку на карте, ₾</span><input id="rc-card-in" class="input" inputmode="decimal" autocomplete="off" placeholder="например 144,85"></label>
+    <div class="recon-diff" id="rc-card-diff"></div>
+  </div>
+  <div class="recon-card">
+    <div class="recon-row"><span>💵 Доллары по таблице</span><b id="rc-usd">—</b></div>
+    <label class="field"><span>По банку долларов, $</span><input id="rc-usd-in" class="input" inputmode="decimal" autocomplete="off" placeholder="например 0"></label>
+    <div class="recon-diff" id="rc-usd-diff"></div>
+  </div>
+  <label class="field"><span>Пояснение (необязательно)</span><input id="rc-note" class="input" maxlength="120" autocomplete="off" placeholder="например: списали плату за обслуживание"></label>
+  <button class="btn btn-primary" id="rc-save" type="button" disabled>Нечего записывать</button>
+  <section class="corr" id="rc-corr-wrap" hidden>
+    <h2>Корректировки</h2>
+    <ul class="ops" id="rc-corr"></ul>
   </section>
 </section>
+
+<!-- Нижние вкладки -->
+<nav class="tabs" id="tabs" hidden>
+  <button type="button" class="tab on" data-tab="scr-main"><span class="e">➕</span><span>Внести</span></button>
+  <button type="button" class="tab" data-tab="scr-ops"><span class="e">📋</span><span>Операции</span><i class="badge" id="tab-badge" hidden></i></button>
+  <button type="button" class="tab" data-tab="scr-spent"><span class="e">📊</span><span>Расходы</span></button>
+  <button type="button" class="tab" data-tab="scr-recon"><span class="e">⚖️</span><span>Сверка</span></button>
+</nav>
+
+<!-- Карточка операции -->
+<div class="sheet-back" id="op-back" hidden></div>
+<div class="sheet op-sheet" id="op-sheet" hidden role="dialog" aria-label="Операция">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div id="op-body"></div>
+</div>
 
 <!-- Все категории -->
 <div class="sheet-back" id="sheet-back" hidden></div>
