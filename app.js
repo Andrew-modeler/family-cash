@@ -1426,7 +1426,7 @@ function bind() {
     document.body.classList.add('typing');
     setTimeout(() => $('desc').scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);   // после появления клавиатуры
   });
-  $('desc').addEventListener('blur', () => { document.body.classList.remove('typing'); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  $('desc').addEventListener('blur', () => { document.body.classList.remove('typing'); fitHeight(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   $('save').addEventListener('click', save);
   document.querySelectorAll('.mode-btn').forEach((b) => b.addEventListener('click', () => { haptic('tap'); setMode(b.dataset.mode); }));
   $('sheet-back').addEventListener('click', closeSheet);
@@ -1643,6 +1643,28 @@ function fitHeight() {
   const tgH = tg && initData && tg.viewportStableHeight ? tg.viewportStableHeight : Infinity;
   const h = Math.min(window.innerHeight, tgH);
   if (h > 300 && isFinite(h)) document.documentElement.style.setProperty('--app-h', h + 'px');
+  fitForm();
+}
+
+/* экран «Внести» под любой телефон: сжимаем верх по шагам, пока цифры не станут удобными, а «Записать» не встанет целиком */
+const KEY_MIN = 38, KEY_LAST = 34, FIT_LEVELS = ['fit-1', 'fit-2', 'fit-3'];
+function formFits(min) {
+  const key = $('keypad').querySelector('button').getBoundingClientRect();
+  const pad = $('keypad').getBoundingClientRect();
+  const last = $('keypad').lastElementChild.getBoundingClientRect();
+  const f = $('form').getBoundingClientRect();
+  return key.height >= min && last.bottom <= pad.bottom + 1 && $('save').getBoundingClientRect().bottom <= f.bottom + 1;
+}
+function fitForm() {
+  const cl = document.body.classList;
+  if (cl.contains('typing') || $('scr-main').hidden) return;
+  cl.remove('fit-scroll', ...FIT_LEVELS);
+  for (const c of FIT_LEVELS) {
+    if (formFits(KEY_MIN)) return;
+    cl.add(c);
+  }
+  // совсем низкий экран: пусть листается, но ничего не наезжает
+  if (!formFits(KEY_LAST)) cl.add('fit-scroll');
 }
 
 /* ---------- старт ---------- */
@@ -1656,6 +1678,10 @@ function fitHeight() {
   bind();
   fitHeight();
   window.addEventListener('resize', fitHeight);
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => requestAnimationFrame(fitForm));
+    Array.from($('form').children).forEach((e) => { if (e.id !== 'keypad') ro.observe(e); });
+  }
   if (tg && initData && tg.onEvent) tg.onEvent('viewportChanged', (e) => { if (!e || e.isStateStable) fitHeight(); });
   if (!initData && !DEMO) return show('scr-outside');
   load();

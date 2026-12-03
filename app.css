@@ -551,3 +551,50 @@ body.has-tabs:not(.typing):has(#scr-main:not([hidden])) { overflow: hidden; over
 .ptr.spin .ptr-ic { animation: ptrspin .8s linear infinite; }
 @keyframes ptrspin { to { transform: rotate(360deg); } }
 .op-sum.op-title { font-size: 21px; line-height: 1.2; }
+
+/* ===== Подгонка «Внести» под экран (классы ставит fitForm в app.js) ===== */
+/* 1: меньше воздуха */
+body.fit-1 .bal-day-label, body.fit-1 .bal-col-label { font-size: 11px; }
+body.fit-1 .bal-day { font-size: 21px; }
+body.fit-1 .balance { padding: 6px 10px 8px; }
+body.fit-1 .amount { font-size: 34px; }
+body.fit-1 .amount .cur { font-size: 22px; }
+body.fit-1 .form .amount-wrap { padding: 4px 0 0; }
+body.fit-1 .form .hint { min-height: 16px; font-size: 12px; line-height: 16px; }
+body.fit-1 .form .cats { gap: 5px; margin: 2px 0 5px; }
+body.fit-1 .cat { min-height: 42px; padding: 3px 2px; font-size: 11px; gap: 2px; }
+body.fit-1 .cat .e { font-size: 16px; }
+body.fit-1 .form .row-extra { margin-bottom: 5px; }
+body.fit-1 .desc { padding: 7px 10px; }
+body.fit-1 .form .btn-save { margin-top: 6px; padding: 10px 16px; }
+body.fit-1 .keypad { gap: 5px; }
+body.fit-1 .mode-btn { padding: 4px 12px; font-size: 13px; }
+/* 2: «в день» одной строкой, остатки — подпись рядом с числом */
+body.fit-2 .balance { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 8px; border-radius: 14px; }
+body.fit-2 .bal-cols { grid-column: 1 / -1; width: 100%; margin-top: 4px; justify-self: stretch; }
+body.fit-2 .bal-col { display: flex; justify-content: center; align-items: baseline; gap: 5px; white-space: nowrap; padding: 2px 4px; }
+body.fit-2 .bal-col-value { font-size: 14px; }
+body.fit-2 .bal-day { font-size: 18px; }
+body.fit-2 .cat { min-height: 38px; gap: 0; }
+/* 3: переключатель и сумма одной строкой, ниже вкладки */
+body.fit-3 { --tabs-h: 50px; }
+body.fit-3 .form .amount-wrap { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; }
+body.fit-3 .amount { font-size: 28px; text-align: right; min-width: 0; white-space: nowrap; }
+body.fit-3 .amount .cur { font-size: 18px; margin-left: 3px; }
+body.fit-3 .mode-btn { padding: 4px 9px; }
+body.fit-3 .form .hint { grid-column: 1 / -1; }
+/* запас: экран ниже всех шагов — прокрутка вместо наложения */
+body.fit-scroll.has-tabs:not(.typing) .form { height: auto; }
+body.fit-scroll.has-tabs .form .keypad { flex: 0 0 auto; }
+body.fit-scroll.has-tabs .form .keypad button { min-height: 38px; }
+body.fit-scroll.has-tabs:not(.typing) #scr-main { overflow-y: auto; }
+/* длинная сумма не меняет высоту: кнопка и подсказка в одну строку */
+body.has-tabs .form .btn-save { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.fit-1 .form .btn-save { font-size: 16px; }
+body.fit-2 .form .btn-save { font-size: 15px; }
+body.fit-2 .form .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+body.fit-3 { --tabs-h: 46px; }
+body.fit-3 .amount { font-size: 24px; }
+body.fit-3 .amount .cur { font-size: 16px; }
+body.fit-3 .mode-btn { padding: 4px 7px; font-size: 12.5px; }
+body.fit-3 #scr-main { padding-top: 4px; }
