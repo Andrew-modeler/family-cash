@@ -146,6 +146,7 @@ function refreshMain() {
   const d = state.data;
   $('bal-cash').textContent = d.cash;
   $('bal-perday').textContent = d.perDay;
+  $('bal-perweek').textContent = perWeek(d);
   $('bal-card').textContent = d.card;
   renderCats();
   renderAmount();
@@ -192,10 +193,22 @@ async function join(name, btn) {
 }
 
 /* ---------- главный экран ---------- */
+/* «в неделю» = «в день» × 7; сервер шлёт «в день» округлённым, поэтому точное значение — из остатков и числа дней */
+function perWeek(d) {
+  const day = parseFloat(String(d.perDay || '').replace(/[\s  ]/g, '').replace('−', '-').replace(',', '.'));
+  if (!isFinite(day)) return '—';
+  let week = day * 7;
+  const free = (Number(d.cardNum) || 0) + (Number(d.cashNum) || 0);
+  const days = day ? Math.round(free / day) : 0;
+  if (days > 0 && Math.abs(free / days - day) < 0.006) week = free / days * 7;
+  return week.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, ' ') + ' ₾';
+}
+
 function renderMain() {
   const d = state.data;
   $('bal-cash').textContent = d.cash;
   $('bal-perday').textContent = d.perDay;
+  $('bal-perweek').textContent = perWeek(d);
   $('bal-card').textContent = d.card;
   renderCats();
   renderAmount();

@@ -13,9 +13,9 @@
 <link rel="preload" as="image" href="icon-360.jpg">
 <link rel="preload" as="image" href="wallet.png">
 <link rel="preload" as="image" href="coin.png">
-<link rel="stylesheet" href="app.css?v=36">
+<link rel="stylesheet" href="app.css?v=37">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=36" defer></script>
+<script src="app.js?v=37" defer></script>
 </head>
 <body>
 
@@ -64,11 +64,14 @@
 <section id="scr-main" class="screen" hidden>
   <div class="form" id="form">
   <header class="balance">
-    <div class="bal-day-label">📅 Можно тратить в день <span class="bal-more" aria-hidden="true">📈</span></div>
-    <div class="bal-day" id="bal-perday">—</div>
+    <div class="bal-title">Можно тратить <span class="bal-more" aria-hidden="true">📈</span></div>
+    <div class="bal-top">
+      <div class="bal-cell"><div class="bal-day-label"><span class="ico">📅 </span>В день</div><div class="bal-day" id="bal-perday">—</div></div>
+      <div class="bal-cell"><div class="bal-day-label"><span class="ico">🗓️ </span>В неделю</div><div class="bal-day" id="bal-perweek">—</div></div>
+    </div>
     <div class="bal-cols">
-      <div class="bal-col"><div class="bal-col-label">👛 Наличные</div><div class="bal-col-value" id="bal-cash">—</div></div>
-      <div class="bal-col"><div class="bal-col-label">💳 Карта</div><div class="bal-col-value" id="bal-card">—</div></div>
+      <div class="bal-col"><div class="bal-col-label"><span class="ico">👛 </span>Наличные</div><div class="bal-col-value" id="bal-cash">—</div></div>
+      <div class="bal-col"><div class="bal-col-label"><span class="ico">💳 </span>Карта</div><div class="bal-col-value" id="bal-card">—</div></div>
     </div>
   </header>
 

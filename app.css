@@ -598,3 +598,22 @@ body.fit-3 .amount { font-size: 24px; }
 body.fit-3 .amount .cur { font-size: 16px; }
 body.fit-3 .mode-btn { padding: 4px 7px; font-size: 12.5px; }
 body.fit-3 #scr-main { padding-top: 4px; }
+
+/* «в день» слева, «в неделю» справа — по тем же колонкам, что наличные и карта */
+.bal-title { font-size: 12px; opacity: .85; line-height: 1.2; }
+.bal-top { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bal-cell { min-width: 0; }
+.bal-day { white-space: nowrap; }
+@media (max-width: 350px) { .bal-top .bal-day { font-size: 20px; } }
+body.fit-1 .bal-title { font-size: 11px; }
+body.fit-2 .balance { display: block; }
+body.fit-2 .bal-title { display: none; }
+body.fit-2 .bal-cell { display: flex; justify-content: center; align-items: baseline; gap: 5px; white-space: nowrap; }
+body.fit-2 .bal-top .bal-day { font-size: 16px; }
+@media (max-width: 350px) {
+  body.fit-2 .balance .ico { display: none; }
+  body.fit-2 .bal-top .bal-day { font-size: 15px; }
+  body.fit-2 .bal-col-value { font-size: 13px; }
+  body.fit-2 .bal-cell, body.fit-2 .bal-col { gap: 4px; }
+  body.fit-2 .bal-top, body.fit-2 .bal-cols { gap: 6px; }
+}
