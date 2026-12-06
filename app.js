@@ -148,6 +148,7 @@ function refreshMain() {
   $('bal-perday').textContent = d.perDay;
   $('bal-perweek').textContent = perWeek(d);
   $('bal-card').textContent = d.card;
+  $('bal-jcard').textContent = d.jcard || '—';   // карта Юлии (Сводка Q3)
   renderCats();
   renderAmount();
 }
@@ -210,6 +211,7 @@ function renderMain() {
   $('bal-perday').textContent = d.perDay;
   $('bal-perweek').textContent = perWeek(d);
   $('bal-card').textContent = d.card;
+  $('bal-jcard').textContent = d.jcard || '—';   // карта Юлии (Сводка Q3)
   renderCats();
   renderAmount();
 }
@@ -1516,7 +1518,7 @@ function demoKind(r) {
 function demoState() {
   return { ok: true, registered: true, name: 'Андрей', cats: Object.keys(CAT_META),
     catRank: ['Продукты', 'Другое', 'Кафе и рестораны', 'Подписки и связь', 'Одежда и обувь'],
-    cash: fmt(demo.cash) + ' ₾', cashNum: demo.cash, card: fmt(demo.card) + ' ₾', cardNum: demo.card, usdNum: demo.usd,
+    cash: fmt(demo.cash) + ' ₾', cashNum: demo.cash, card: fmt(demo.card) + ' ₾', cardNum: demo.card, jcard: '934,90 ₾', usdNum: demo.usd,
     reserve: fmt(demo.usd) + ' $', rate: demo.rate, perDay: '20,95 ₾', recent: [] };
 }
 function demoOps(period) {

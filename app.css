@@ -167,7 +167,10 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .balance { text-align: center; padding: 10px 12px 10px; }
 .bal-day-label { font-size: 12px; opacity: .85; }
 .bal-day { font-size: 30px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.bal-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.bal-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+.bal-col { min-width: 0; }
+.bal-col-value { white-space: nowrap; }
+@media (max-width: 360px) { .bal-cols { gap: 5px; } .bal-col { padding-left: 6px; padding-right: 6px; } .bal-col-value { font-size: 15px; } }
 .bal-col { background: rgba(255,255,255,.16); border-radius: 12px; padding: 6px 8px; }
 .bal-col-label { font-size: 12px; opacity: .9; }
 .bal-col-value { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -574,6 +577,8 @@ body.fit-2 .balance { display: grid; grid-template-columns: auto auto; justify-c
 body.fit-2 .bal-cols { grid-column: 1 / -1; width: 100%; margin-top: 4px; justify-self: stretch; }
 body.fit-2 .bal-col { display: flex; justify-content: center; align-items: baseline; gap: 5px; white-space: nowrap; padding: 2px 4px; }
 body.fit-2 .bal-col-value { font-size: 14px; }
+body.fit-2 .bal-col { flex-direction: column; align-items: center; gap: 0; line-height: 1.15; }
+body.fit-2 .bal-col-label { font-size: 10px; }
 body.fit-2 .bal-day { font-size: 18px; }
 body.fit-2 .cat { min-height: 38px; gap: 0; }
 /* 3: переключатель и сумма одной строкой, ниже вкладки */
