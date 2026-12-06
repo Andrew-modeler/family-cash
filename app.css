@@ -688,11 +688,15 @@ body.fit-1 .cat, body.fit-2 .cat { font-size: 10px; }
 @media (max-width: 360px) { body .cats .cat { font-size: 12px; } }
 
 /* v43: «Записать» → круг с кольцом → зелёная галочка → «Отменить» (выбор владельца 06.12.2026). Кошелька больше нет. */
-.btn-save { transition: width .38s cubic-bezier(.2,.8,.2,1), border-radius .38s, background-color .3s, box-shadow .3s; margin-left: auto; margin-right: auto; width: 100%; position: relative; overflow: hidden; }
-.btn-save.fx { display: flex; align-items: center; justify-content: center; padding: 0; height: 48px; min-height: 48px; }
-.btn-save.fx-ring, .btn-save.fx-ok { width: 48px; border-radius: 24px; box-shadow: none; }
-.btn-save.fx-ring { background: color-mix(in srgb, var(--text) 12%, var(--bg)); }
-.btn-save.fx-ring::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 2.5px solid color-mix(in srgb, var(--text) 18%, transparent); border-top-color: var(--text); animation: fxSpin .7s linear infinite; }
+.btn-save { transition: width .25s cubic-bezier(.3,.7,.2,1), border-radius .25s, background-color .25s, box-shadow .25s; margin-left: auto; margin-right: auto; width: 100%; position: relative; overflow: hidden; }
+/* высота круга = высота самой кнопки (--fx-d), чтобы ничего не наезжало на цифры */
+.btn-save.fx { display: flex; align-items: center; justify-content: center; padding: 0; height: var(--fx-d, 48px); min-height: 0; }
+.btn-save.fx-ring, .btn-save.fx-ok { width: var(--fx-d, 48px); border-radius: 50%; box-shadow: none; }
+.btn-save.fx-ring, body.income .btn-save.fx-ring { background: #1c1e25; }
+.btn-save.fx-ring::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.14); border-top-color: #fff; border-right-color: #fff; animation: fxSpin .75s linear infinite; }
+.btn-save.fx-ok { animation: fxHop .45s cubic-bezier(.3,1.6,.5,1); }
+@keyframes fxHop { 0% { transform: scale(1); } 40% { transform: translateY(-3px) scale(1.08); } 100% { transform: none; } }
+.btn-save.fx-undo { transition: width .5s cubic-bezier(.2,.8,.2,1), border-radius .5s, background-color .4s, box-shadow .4s; }
 .btn-save.fx-ok, body.income .btn-save.fx-ok { background: var(--ok); }
 .btn-save.fx-ok:disabled { opacity: 1; }
 .btn-save.fx-ring:disabled { opacity: 1; }
@@ -721,4 +725,4 @@ body.just-saved #amount, body.just-saved #amount-hint { opacity: 0; }
 .busy-text { font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .btn-save, .fx-label, .saved-msg { transition: none; animation-duration: .01s; } }
 /* кнопка в форме static/sticky — для анимации нужна relative, иначе кольцо и надпись уезжают на клавиатуру */
-body .form .btn-save.fx, body .btn-save.fx { position: relative; }
+body .form .btn-save.fx, body .btn-save.fx { position: relative; top: auto; bottom: auto; }  /* bottom от sticky сдвигал кнопку на 10 px вверх, на цифры */

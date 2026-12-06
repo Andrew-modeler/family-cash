@@ -395,6 +395,7 @@ function updateMainButton() {
   const onMain = !$('scr-main').hidden && $('sheet').hidden;
   const ready = amountNum() > 0 && !state.busy;
   const btn = $('save');
+  if (state.fx === 'undo' && amountNum() > 0) { fxEnd(); return; }   // начали новую сумму — «Отменить» уходит, снова «Записать»
   if (state.fx) return;                    // кнопка сейчас играет анимацию записи/отмены
   btn.disabled = !ready;
   btn.textContent = state.busy ? 'Записываю…' : (amountNum() > 0 ? saveLabel() : 'Введите сумму');
@@ -432,6 +433,7 @@ function fxShrink(label) {
   const b = $('save');
   clearTimeout(fxTimer);
   fxFull = fxFull || b.offsetWidth;
+  b.style.setProperty('--fx-d', b.offsetHeight + 'px');     // круг ровно высотой кнопки
   b.style.width = b.offsetWidth + 'px';
   void b.offsetWidth;
   state.fx = 'ring';
@@ -468,6 +470,7 @@ function fxEnd() {
   state.fx = null;
   b.className = 'btn btn-primary btn-save';
   b.style.width = '';
+  b.style.removeProperty('--fx-d');
   b.removeAttribute('aria-label');
   b.replaceChildren();
   fxFull = 0;
@@ -475,6 +478,8 @@ function fxEnd() {
   updateMainButton();
 }
 
+/* Запись «сразу»: таблица Google сохраняет 2–4 с, поэтому через полсекунды кольца уже показываем зелёную галочку,
+   а ответ ждём в фоне. Ошибка — галочка уходит, сумма возвращается в поле (правка владельца 06.12.2026). */
 async function save() {
   if (state.fx === 'undo') return undo();
   if (state.busy || state.fx || !(amountNum() > 0)) return;
@@ -483,29 +488,46 @@ async function save() {
   $('desc').blur();
   updateMainButton();
   haptic();
+  const form = { mode: state.mode, amount: state.amount, cat: state.cat, day: state.day, desc: $('desc').value };
+  const req = api({ action: form.mode === 'income' ? 'income' : 'add', amount: form.amount, cat: form.cat, desc: form.desc.trim(), day: form.day, reqId: state.reqId });
+  req.catch(() => {});                                   // ошибку разберём ниже, без «unhandled»
   fxShrink('Записываю…');
-  const t0 = Date.now();
   try {
-    const d = await api({ action: state.mode === 'income' ? 'income' : 'add', amount: state.amount, cat: state.cat, desc: $('desc').value.trim(), day: state.day, reqId: state.reqId });
+    await wait(450);
+    fxCheck();
+    showSaved({ kind: form.mode === 'income' ? 'income' : 'spend', amount: amountNum(), cat: form.cat }, null, form.day);
+    const shown = Date.now();
+    const d = await req;
     if (!d.ok) throw new Error(d.error || 'server');
     state.data = d;
     saveCache(d);
     state.lastAdded = d.added;
     state.reqId = null;
-    await wait(Math.max(0, 650 - (Date.now() - t0)));   // кольцо видно хотя бы ~0,6 с
-    fxCheck();
-    showSaved(d);
+    renderMain();
+    if (d.added.kind === 'income') $('sm-title').textContent = '✓ Приход +' + fmt(d.added.amount) + ' ₾ · наличных ' + d.cash;
     loadOps(state.period, true);
-    await wait(700);
+    await wait(Math.max(0, 1800 - (Date.now() - shown)));   // зелёный кружок держится пару секунд
     if (state.fx === 'ok') fxUndo(d.added.amount);
   } catch (e) {
     fxEnd();
+    restoreForm(form);                                   // reqId сохраняется: повтор не создаст дубль
     haptic('err');
-    toast(errText(e && e.message), true);   // reqId сохраняется: повтор не создаст дубль
+    toast(errText(e && e.message), true);
   } finally {
     state.busy = false;
     updateMainButton();
   }
+}
+function restoreForm(f) {
+  setMode(f.mode);
+  state.amount = f.amount; state.cat = f.cat; state.day = f.day;
+  $('desc').value = f.desc;
+  document.querySelectorAll('.seg-btn').forEach((b) => {
+    const on = b.dataset.day === f.day;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+  });
+  renderMain();
 }
 
 /* награда после расхода: 30 фраз в духе «Страдающего Средневековья», за круг каждая по одному разу */
@@ -563,13 +585,12 @@ function renderJoke() {
 }
 
 /* после записи: на месте суммы «✓ Записано · категория» (+ шутка для расхода), форма уже чистая */
-function showSaved(d) {
-  const a = d.added;
+function showSaved(a, cash, day) {
   const inc = a.kind === 'income';
   const [e, label] = CAT_META[a.cat] || ['✨', a.cat];
   $('sm-title').textContent = inc
-    ? '✓ Приход +' + fmt(a.amount) + ' ₾ · наличных ' + d.cash
-    : '✓ Записано ' + fmt(a.amount) + ' ₾ · ' + e + ' ' + label + (state.day === 'yesterday' ? ' · вчера' : '');
+    ? '✓ Приход +' + fmt(a.amount) + ' ₾' + (cash ? ' · наличных ' + cash : '')
+    : '✓ Записано ' + fmt(a.amount) + ' ₾ · ' + e + ' ' + label + (day === 'yesterday' ? ' · вчера' : '');
   const jk = $('sm-joke');
   if (inc) { jk.textContent = ''; jk.hidden = true; }
   else { const [j1, j2] = pickJoke(); jk.textContent = j1 + ' ' + j2; jk.hidden = false; }
