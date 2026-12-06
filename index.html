@@ -13,9 +13,9 @@
 <link rel="preload" as="image" href="icon-360.jpg">
 <link rel="preload" as="image" href="wallet.png">
 <link rel="preload" as="image" href="coin.png">
-<link rel="stylesheet" href="app.css?v=39">
+<link rel="stylesheet" href="app.css?v=40">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=39" defer></script>
+<script src="app.js?v=40" defer></script>
 </head>
 <body>
 
@@ -149,9 +149,14 @@
   <div class="page-head"><h1>Сверка с банком</h1></div>
   <p class="muted small">Введите, сколько сейчас показывает банк. Если не совпадает — приложение запишет корректировку на «Сводку».</p>
   <div class="recon-card">
-    <div class="recon-row"><span>💳 Карта по таблице</span><b id="rc-card">—</b></div>
-    <label class="field"><span>По банку на карте, ₾</span><input id="rc-card-in" class="input" inputmode="decimal" autocomplete="off" placeholder="например 144,85"></label>
+    <div class="recon-row"><span>💳 Карта Андрея по таблице</span><b id="rc-card">—</b></div>
+    <label class="field"><span>По банку на карте Андрея, ₾</span><input id="rc-card-in" class="input" inputmode="decimal" autocomplete="off" placeholder="например 144,85"></label>
     <div class="recon-diff" id="rc-card-diff"></div>
+  </div>
+  <div class="recon-card">
+    <div class="recon-row"><span>👩 Карта Юлии по таблице</span><b id="rc-jcard">—</b></div>
+    <label class="field"><span>По банку на карте Юлии, ₾</span><input id="rc-jcard-in" class="input" inputmode="decimal" autocomplete="off" placeholder="например 904,90"></label>
+    <div class="recon-diff" id="rc-jcard-diff"></div>
   </div>
   <div class="recon-card">
     <div class="recon-row"><span>💵 Доллары по таблице</span><b id="rc-usd">—</b></div>

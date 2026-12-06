@@ -1352,6 +1352,7 @@ function renderRecon() {
   if (!d) return;
   $('rc-card').textContent = d.card || '—';
   $('rc-usd').textContent = d.reserve || '—';
+  $('rc-jcard').textContent = d.jcard || '—';
   reconDiff();
   const corr = (state.ops && state.ops.corr) || [];
   $('rc-corr-wrap').hidden = corr.length === 0;
@@ -1369,7 +1370,8 @@ function renderRecon() {
 function reconDiff() {
   const d = state.data || {};
   let any = false, bad = false;
-  [['rc-card-in', 'rc-card-diff', d.cardNum, '₾'], ['rc-usd-in', 'rc-usd-diff', d.usdNum, '$']].forEach(([inp, out, cur, sign]) => {
+  const jNum = d.jcardNum !== undefined ? d.jcardNum : parseNum(String(d.jcard || '').replace(/[^\d,.\-−]/g, '').replace('−', '-'));
+  [['rc-card-in', 'rc-card-diff', d.cardNum, '₾'], ['rc-jcard-in', 'rc-jcard-diff', jNum, '₾'], ['rc-usd-in', 'rc-usd-diff', d.usdNum, '$']].forEach(([inp, out, cur, sign]) => {
     const v = parseNum($(inp).value), o = $(out);
     o.className = 'recon-diff';
     if (v === null) { o.textContent = ''; return; }
@@ -1385,9 +1387,9 @@ function reconDiff() {
   b.textContent = any && !bad ? 'Записать корректировку' : 'Нечего записывать';
 }
 function saveRecon() {
-  const card = parseNum($('rc-card-in').value), usd = parseNum($('rc-usd-in').value);
-  runOp({ action: 'recon', card: card === null ? '' : card, usd: usd === null ? '' : usd, note: $('rc-note').value.trim() }, 'Корректировка записана ✓')
-    .then(() => { if (!state.busy) { $('rc-card-in').value = ''; $('rc-usd-in').value = ''; $('rc-note').value = ''; reconDiff(); } });
+  const card = parseNum($('rc-card-in').value), usd = parseNum($('rc-usd-in').value), jcard = parseNum($('rc-jcard-in').value);
+  runOp({ action: 'recon', card: card === null ? '' : card, usd: usd === null ? '' : usd, jcard: jcard === null ? '' : jcard, note: $('rc-note').value.trim() }, 'Корректировка записана ✓')
+    .then(() => { if (!state.busy) { $('rc-card-in').value = ''; $('rc-usd-in').value = ''; $('rc-jcard-in').value = ''; $('rc-note').value = ''; reconDiff(); } });
 }
 
 function switchTab(id) {
@@ -1420,7 +1422,7 @@ function bind() {
   $('sp-prev').addEventListener('click', () => { state.spMonth--; haptic('tap'); renderSpent(); });
   $('sp-next').addEventListener('click', () => { state.spMonth++; haptic('tap'); renderSpent(); });
   $('op-back').addEventListener('click', closeOp);
-  ['rc-card-in', 'rc-usd-in'].forEach((id) => $(id).addEventListener('input', reconDiff));
+  ['rc-card-in', 'rc-jcard-in', 'rc-usd-in'].forEach((id) => $(id).addEventListener('input', reconDiff));
   $('rc-save').addEventListener('click', saveRecon);
   $('amount').addEventListener('click', () => { if (!state.amount) { toast('Наберите сумму на кнопках ниже 👇'); bump(); } });
   $('keypad').addEventListener('click', (ev) => {
