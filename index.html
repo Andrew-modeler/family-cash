@@ -13,9 +13,9 @@
 <link rel="preload" as="image" href="icon-360.jpg">
 <link rel="preload" as="image" href="wallet.png">
 <link rel="preload" as="image" href="coin.png">
-<link rel="stylesheet" href="app.css?v=40">
+<link rel="stylesheet" href="app.css?v=44">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=40" defer></script>
+<script src="app.js?v=44" defer></script>
 </head>
 <body>
 
@@ -64,11 +64,9 @@
 <section id="scr-main" class="screen" hidden>
   <div class="form" id="form">
   <header class="balance">
-    <div class="bal-title">Можно тратить <span class="bal-more" aria-hidden="true">📈</span></div>
-    <div class="bal-top">
-      <div class="bal-cell"><div class="bal-day-label"><span class="ico">📅 </span>В день</div><div class="bal-day" id="bal-perday">—</div></div>
-      <div class="bal-cell"><div class="bal-day-label"><span class="ico">🗓️ </span>В неделю</div><div class="bal-day" id="bal-perweek">—</div></div>
-    </div>
+    <div class="bal-title">Сегодня можно <span class="bal-more" aria-hidden="true">📈</span></div>
+    <div class="bal-main" id="bal-perday">—</div>
+    <div class="bal-sub"><span id="bal-perweek">—</span> в неделю · до 25-го <span id="bal-days">—</span></div>
     <div class="bal-cols">
       <div class="bal-col"><div class="bal-col-label"><span class="ico">👛 </span>Наличные</div><div class="bal-col-value" id="bal-cash">—</div></div>
       <div class="bal-col"><div class="bal-col-label"><span class="ico">💳 </span>Андрей</div><div class="bal-col-value" id="bal-card">—</div></div>
@@ -83,6 +81,7 @@
     </div>
     <div class="amount" id="amount" aria-live="polite"><span id="amount-text">0</span><span class="cur">₾</span></div>
     <div class="hint" id="amount-hint"></div>
+    <div class="saved-msg" id="saved-msg" role="status" hidden><div class="sm-title" id="sm-title"></div><div class="sm-joke" id="sm-joke"></div></div>
   </div>
 
   <div class="cats" id="cats" role="radiogroup" aria-label="Категория"></div>
@@ -118,6 +117,7 @@
       <button type="button" class="per-btn" id="ops-next" aria-label="Позже">›</button>
     </div>
   </div>
+  <div class="who-filter" id="ops-who" role="radiogroup" aria-label="Чьи операции"></div>
   <section class="unknown" id="ops-unknown-wrap" hidden>
     <h2>⚠️ SMS не разобраны</h2>
     <ul class="ops" id="ops-unknown"></ul>
@@ -147,24 +147,20 @@
 <!-- Сверка с банком -->
 <section id="scr-recon" class="screen tabbed" hidden>
   <div class="page-head"><h1>Сверка с банком</h1></div>
-  <p class="muted small">Введите, сколько сейчас показывает банк. Если не совпадает — приложение запишет корректировку на «Сводку».</p>
-  <div class="recon-card">
-    <div class="recon-row"><span>💳 Карта Андрея по таблице</span><b id="rc-card">—</b></div>
-    <label class="field"><span>По банку на карте Андрея, ₾</span><input id="rc-card-in" class="input" inputmode="decimal" autocomplete="off" placeholder="например 144,85"></label>
-    <div class="recon-diff" id="rc-card-diff"></div>
+  <p class="muted small">Совпадает с банком — ничего делать не нужно. Если банк показывает другую сумму, нажмите на счёт.</p>
+  <div class="rc-list">
+    <div class="rc-item"><button type="button" class="rc-head"><span>💳 Карта Андрея</span><b id="rc-card">—</b><i>›</i></button>
+      <div class="rc-body" hidden><label class="field"><span>Сколько по банку, ₾</span><input id="rc-card-in" class="input" inputmode="decimal" autocomplete="off" placeholder="например 144,85"></label><div class="recon-diff" id="rc-card-diff"></div></div></div>
+    <div class="rc-item"><button type="button" class="rc-head"><span>👩 Карта Юлии</span><b id="rc-jcard">—</b><i>›</i></button>
+      <div class="rc-body" hidden><label class="field"><span>Сколько по банку, ₾</span><input id="rc-jcard-in" class="input" inputmode="decimal" autocomplete="off" placeholder="например 904,90"></label><div class="recon-diff" id="rc-jcard-diff"></div></div></div>
+    <div class="rc-item"><button type="button" class="rc-head"><span>💵 Доллары</span><b id="rc-usd">—</b><i>›</i></button>
+      <div class="rc-body" hidden><label class="field"><span>Сколько по банку, $</span><input id="rc-usd-in" class="input" inputmode="decimal" autocomplete="off" placeholder="например 1220"></label><div class="recon-diff" id="rc-usd-diff"></div></div></div>
   </div>
-  <div class="recon-card">
-    <div class="recon-row"><span>👩 Карта Юлии по таблице</span><b id="rc-jcard">—</b></div>
-    <label class="field"><span>По банку на карте Юлии, ₾</span><input id="rc-jcard-in" class="input" inputmode="decimal" autocomplete="off" placeholder="например 904,90"></label>
-    <div class="recon-diff" id="rc-jcard-diff"></div>
+  <div class="rc-last" id="rc-last"></div>
+  <div id="rc-save-wrap" hidden>
+    <label class="field"><span>Пояснение (необязательно)</span><input id="rc-note" class="input" maxlength="120" autocomplete="off" placeholder="например: списали плату за обслуживание"></label>
+    <button class="btn btn-primary" id="rc-save" type="button" disabled>Нечего записывать</button>
   </div>
-  <div class="recon-card">
-    <div class="recon-row"><span>💵 Доллары по таблице</span><b id="rc-usd">—</b></div>
-    <label class="field"><span>По банку долларов, $</span><input id="rc-usd-in" class="input" inputmode="decimal" autocomplete="off" placeholder="например 0"></label>
-    <div class="recon-diff" id="rc-usd-diff"></div>
-  </div>
-  <label class="field"><span>Пояснение (необязательно)</span><input id="rc-note" class="input" maxlength="120" autocomplete="off" placeholder="например: списали плату за обслуживание"></label>
-  <button class="btn btn-primary" id="rc-save" type="button" disabled>Нечего записывать</button>
   <section class="corr" id="rc-corr-wrap" hidden>
     <h2>Корректировки</h2>
     <ul class="ops" id="rc-corr"></ul>
@@ -208,13 +204,15 @@
   <button class="btn-link" id="done-undo" type="button">Ошибка в записи? Отменить</button>
 </section>
 
-<!-- Анимация во время сохранения: расход — монетки вылетают из кошелька, приход — падают в него -->
+<!-- Ожидание для прочих сохранений (сверка, перенос наличных): тёмная подложка и тонкое кольцо, без кошелька -->
 <div class="busy" id="busy" hidden aria-live="polite">
-  <div class="busy-stage">
-    <div class="coins" id="coins"></div>
-    <img class="busy-wallet" src="wallet.png" alt="">
-  </div>
-  <div class="busy-text" id="busy-text">Записываю…</div>
+  <div class="busy-ring"></div>
+  <div class="busy-text" id="busy-text">Сохраняю…</div>
+</div>
+
+<div class="undo-bar" id="undo-bar" role="status" hidden>
+  <div class="ub-main"><div class="ub-title" id="ub-title"></div><div class="ub-joke" id="ub-joke"></div></div>
+  <button type="button" class="ub-btn" id="ub-undo">Отменить</button>
 </div>
 
 <div class="toast" id="toast" role="status" hidden></div>

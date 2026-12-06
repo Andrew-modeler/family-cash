@@ -19,7 +19,7 @@ function topCats() {
   const rank = (state.data && state.data.catRank) || [];
   const out = [];
   const NOT_CASH = ['Подписки и связь', 'Рассрочка', 'Налоги'];   // наличными не платят — в «Ещё»
-  rank.concat(BASE_CATS).forEach((c) => { if (CAT_META[c] && NOT_CASH.indexOf(c) < 0 && out.indexOf(c) < 0 && out.length < 7) out.push(c); });
+  rank.concat(BASE_CATS).forEach((c) => { if (CAT_META[c] && NOT_CASH.indexOf(c) < 0 && out.indexOf(c) < 0 && out.length < 3) out.push(c); });
   return out;
 }
 
@@ -28,7 +28,7 @@ const DEMO = new URLSearchParams(location.search).has('demo');
 const initData = tg && tg.initData ? tg.initData : '';
 
 const $ = (id) => document.getElementById(id);
-const state = { mode: 'spend', amount: '', cat: 'Продукты', day: 'today', data: null, busy: false, reqId: null, lastAdded: null,
+const state = { fx: null, mode: 'spend', amount: '', cat: 'Продукты', day: 'today', data: null, busy: false, reqId: null, lastAdded: null,
   tab: 'scr-main', ops: null, period: 0, spent: null, spMonth: null, op: null,
   spView: (() => { try { return localStorage.getItem('spView') === 'bars' ? 'bars' : 'pie'; } catch (e) { return 'pie'; } })() };
 
@@ -147,6 +147,7 @@ function refreshMain() {
   $('bal-cash').textContent = d.cash;
   $('bal-perday').textContent = d.perDay;
   $('bal-perweek').textContent = perWeek(d);
+  $('bal-days').textContent = daysTo25();
   $('bal-card').textContent = d.card;
   $('bal-jcard').textContent = d.jcard || '—';   // карта Юлии (Сводка Q3)
   renderCats();
@@ -205,11 +206,22 @@ function perWeek(d) {
   return week.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, ' ') + ' ₾';
 }
 
+/* дней до ближайшего 25-го по времени Тбилиси (как «В день до 25-го» в таблице) */
+function daysTo25() {
+  const t = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tbilisi' }));
+  const today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  let target = new Date(t.getFullYear(), t.getMonth(), 25);
+  if (today >= target) target = new Date(t.getFullYear(), t.getMonth() + 1, 25);
+  const n = Math.round((target - today) / 86400000);
+  return n + ' ' + plural(n, 'день', 'дня', 'дней');
+}
+
 function renderMain() {
   const d = state.data;
   $('bal-cash').textContent = d.cash;
   $('bal-perday').textContent = d.perDay;
   $('bal-perweek').textContent = perWeek(d);
+  $('bal-days').textContent = daysTo25();
   $('bal-card').textContent = d.card;
   $('bal-jcard').textContent = d.jcard || '—';   // карта Юлии (Сводка Q3)
   renderCats();
@@ -232,7 +244,7 @@ function catButton(cat, cls) {
 function renderCats() {
   const box = $('cats');
   box.replaceChildren();
-  // 7 частых + выбранная редкая (если не из частых) + «Ещё»
+  // 3 частых (по частоте трат) + выбранная редкая (если не из частых) + «Ещё» — один ряд (решение владельца 06.12.2026)
   const list = topCats();
   if (list.indexOf(state.cat) < 0) list[list.length - 1] = state.cat;
   list.forEach((c) => {
@@ -383,6 +395,7 @@ function updateMainButton() {
   const onMain = !$('scr-main').hidden && $('sheet').hidden;
   const ready = amountNum() > 0 && !state.busy;
   const btn = $('save');
+  if (state.fx) return;                    // кнопка сейчас играет анимацию записи/отмены
   btn.disabled = !ready;
   btn.textContent = state.busy ? 'Записываю…' : (amountNum() > 0 ? saveLabel() : 'Введите сумму');
   if (!tg || !tg.MainButton || DEMO) return;
@@ -394,29 +407,16 @@ function updateMainButton() {
 /* ---------- анимация сохранения ---------- */
 let busyStart = 0;
 function startBusy(mode, text) {
-  const box = $('busy'), coins = $('coins');
-  coins.replaceChildren();
-  for (let i = 0; i < 7; i++) {
-    const c = document.createElement('img');
-    c.className = 'coin';
-    c.src = 'coin.png';
-    c.alt = '';
-    const side = i % 2 ? 1 : -1;
-    c.style.setProperty('--dx', (side * (25 + Math.random() * 75)).toFixed(0) + 'px');
-    c.style.setProperty('--r', (side * (90 + Math.random() * 270)).toFixed(0) + 'deg');
-    c.style.setProperty('--d', (i * 0.16).toFixed(2) + 's');
-    coins.appendChild(c);
-  }
-  box.classList.toggle('income', mode === 'income');
+  const box = $('busy');
   box.classList.remove('out');
-  $('busy-text').textContent = text || (mode === 'income' ? 'Кладу в кошелёк…' : 'Записываю…');
+  $('busy-text').textContent = text || 'Сохраняю…';
   box.hidden = false;
   busyStart = Date.now();
 }
 async function stopBusy() {
   const box = $('busy');
   if (box.hidden) return;
-  const left = 1100 - (Date.now() - busyStart);          // анимацию видно хотя бы ~1 с
+  const left = 500 - (Date.now() - busyStart);           // кольцо видно хотя бы полсекунды
   if (left > 0) await new Promise((r) => setTimeout(r, left));
   box.classList.add('out');
   await new Promise((r) => setTimeout(r, 240));
@@ -424,14 +424,67 @@ async function stopBusy() {
   box.classList.remove('out');
 }
 
+/* ---------- «Записать»: кнопка сжимается в круг с кольцом → зелёная галочка → растягивается обратно в «Отменить» на 6 с
+   (вариант 1 со страницы docs/ui_proposals/save.html, выбор владельца 06.12.2026) ---------- */
+let fxTimer = null, fxFull = 0;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+function fxShrink(label) {
+  const b = $('save');
+  clearTimeout(fxTimer);
+  fxFull = fxFull || b.offsetWidth;
+  b.style.width = b.offsetWidth + 'px';
+  void b.offsetWidth;
+  state.fx = 'ring';
+  b.disabled = true;
+  b.className = 'btn btn-primary btn-save fx fx-ring';
+  b.style.width = '';
+  b.replaceChildren();
+  b.setAttribute('aria-label', label);
+}
+function fxCheck() {
+  const b = $('save');
+  state.fx = 'ok';
+  b.className = 'btn btn-primary btn-save fx fx-ok';
+  b.innerHTML = '<svg class="fx-ck" viewBox="0 0 60 60" aria-hidden="true"><path d="M18 31l8 8 16-17"/></svg>';
+  b.setAttribute('aria-label', 'Записано');
+}
+function fxUndo(amount) {
+  const b = $('save');
+  state.fx = 'undo';
+  const ck = b.querySelector('.fx-ck'); if (ck) ck.style.opacity = '0';
+  b.style.width = (fxFull || b.parentElement.clientWidth) + 'px';
+  b.className = 'btn btn-primary btn-save fx fx-undo';
+  const l = document.createElement('span'); l.className = 'fx-label'; l.textContent = '↶ Отменить ' + fmt(amount) + ' ₾';
+  const bar = document.createElement('i'); bar.className = 'fx-bar';
+  b.append(l, bar);
+  b.removeAttribute('aria-label');
+  b.disabled = false;
+  void bar.offsetWidth; bar.classList.add('run');
+  fxTimer = setTimeout(fxEnd, 6400);
+}
+function fxEnd() {
+  clearTimeout(fxTimer);
+  const b = $('save');
+  state.fx = null;
+  b.className = 'btn btn-primary btn-save';
+  b.style.width = '';
+  b.removeAttribute('aria-label');
+  b.replaceChildren();
+  fxFull = 0;
+  hideSaved();
+  updateMainButton();
+}
+
 async function save() {
-  if (state.busy || !(amountNum() > 0)) return;
+  if (state.fx === 'undo') return undo();
+  if (state.busy || state.fx || !(amountNum() > 0)) return;
   state.busy = true;
   if (!state.reqId) state.reqId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   $('desc').blur();
   updateMainButton();
   haptic();
-  startBusy(state.mode);
+  fxShrink('Записываю…');
+  const t0 = Date.now();
   try {
     const d = await api({ action: state.mode === 'income' ? 'income' : 'add', amount: state.amount, cat: state.cat, desc: $('desc').value.trim(), day: state.day, reqId: state.reqId });
     if (!d.ok) throw new Error(d.error || 'server');
@@ -439,11 +492,14 @@ async function save() {
     saveCache(d);
     state.lastAdded = d.added;
     state.reqId = null;
-    await stopBusy();
-    showDone(d);
+    await wait(Math.max(0, 650 - (Date.now() - t0)));   // кольцо видно хотя бы ~0,6 с
+    fxCheck();
+    showSaved(d);
     loadOps(state.period, true);
+    await wait(700);
+    if (state.fx === 'ok') fxUndo(d.added.amount);
   } catch (e) {
-    await stopBusy();
+    fxEnd();
     haptic('err');
     toast(errText(e && e.message), true);   // reqId сохраняется: повтор не создаст дубль
   } finally {
@@ -506,6 +562,28 @@ function renderJoke() {
   box.hidden = false;
 }
 
+/* после записи: на месте суммы «✓ Записано · категория» (+ шутка для расхода), форма уже чистая */
+function showSaved(d) {
+  const a = d.added;
+  const inc = a.kind === 'income';
+  const [e, label] = CAT_META[a.cat] || ['✨', a.cat];
+  $('sm-title').textContent = inc
+    ? '✓ Приход +' + fmt(a.amount) + ' ₾ · наличных ' + d.cash
+    : '✓ Записано ' + fmt(a.amount) + ' ₾ · ' + e + ' ' + label + (state.day === 'yesterday' ? ' · вчера' : '');
+  const jk = $('sm-joke');
+  if (inc) { jk.textContent = ''; jk.hidden = true; }
+  else { const [j1, j2] = pickJoke(); jk.textContent = j1 + ' ' + j2; jk.hidden = false; }
+  resetForm();
+  $('saved-msg').hidden = false;
+  document.body.classList.add('just-saved');
+  haptic('ok');
+}
+function hideSaved() {
+  $('saved-msg').hidden = true;
+  document.body.classList.remove('just-saved');
+  state.lastAdded = null;               // дальше исправлять — через «Операции»
+}
+
 function showDone(d) {
   const a = d.added;
   if (a.kind === 'income') {
@@ -553,23 +631,26 @@ async function undo() {
   if (!state.lastAdded || state.busy) return;
   state.busy = true;
   $('done-undo').disabled = true;
+  clearTimeout(fxTimer);
   haptic();
-  // наоборот: отмена расхода — монеты возвращаются в кошелёк, отмена прихода — вылетают из него
-  startBusy(state.lastAdded.kind === 'income' ? 'spend' : 'income', 'Отменяю…');
+  const onBtn = state.fx === 'undo';
+  if (onBtn) fxShrink('Отменяю…'); else startBusy('spend', 'Отменяю…');
   try {
     const d = await api({ action: 'undo', row: state.lastAdded.row, kind: state.lastAdded.kind || 'spend' });
     if (!d.ok) throw new Error(d.error);
     state.data = d;
     saveCache(d);
     state.lastAdded = null;
-    await stopBusy();
+    if (!onBtn) await stopBusy();
+    fxEnd();
     resetForm();
     show('scr-main');
     haptic('ok');
     toast('Запись отменена ✓');
     loadOps(state.period, true);
   } catch (e) {
-    await stopBusy();
+    if (!onBtn) await stopBusy();
+    fxEnd();
     haptic('err');
     toast(errText(e && e.message), true);
   } finally {
@@ -618,11 +699,13 @@ function opSumText(o) {
 function opItem(o) {
   const li = el('li');
   if (o.pink) li.classList.add('pink');
+  if (o.kind === 'move' || (o.kind === 'deposit' && o.moved)) li.classList.add('moved');
   li.append(el('div', 'o-ic', opIcon(o)));
   const main = el('div', 'o-main');
   const t = el('div', 'o-desc', opTitle(o));
   if (o.pink) t.append(el('span', 'tag tag-warn', 'проверьте'));
   if (o.kind === 'deposit' && o.moved) t.append(el('span', 'tag tag-move', 'свои наличные'));
+  if (o.kind === 'move' || (o.kind === 'deposit' && o.moved)) t.append(el('span', 'tag tag-move', 'не трата'));
   if (o.pay === 'Карта $' && o.kind === 'spend' && o.sms) t.append(el('span', 'tag tag-usd', 'со счёта $'));
   main.append(t, el('div', 'o-meta', [o.date ? o.date.slice(0, 5) : '', (PAY_IC[o.pay] || '') + ' ' + (o.pay || ''), o.who].filter(Boolean).join(' · ')));
   const sum = el('div', 'o-sum' + (o.inc && o.kind !== 'move' ? ' o-inc' : ''), opSumText(o));
@@ -675,8 +758,10 @@ function renderOps() {
   badge.hidden = un.length === 0 || state.period !== 0;
   badge.textContent = String(un.length);
   // операции по дням + снятия/обмены справкой
-  const items = (d.ops || []).map((o) => ({ ymd: o.ymd || ymdOf(o.date), op: o }))
-    .concat((d.info || []).map((i) => ({ ymd: i.ymd, info: i })));
+  renderWho();
+  const who = state.opsWho || '';
+  const items = (d.ops || []).filter((o) => !who || o.who === who).map((o) => ({ ymd: o.ymd || ymdOf(o.date), op: o }))
+    .concat((d.info || []).filter(() => !who || who === 'Андрей').map((i) => ({ ymd: i.ymd, info: i })));
   items.sort((a, b) => b.ymd - a.ymd);
   const box = $('ops-list');
   box.replaceChildren();
@@ -699,6 +784,20 @@ function renderOps() {
     }
   });
   $('ops-empty').hidden = items.length > 0;
+}
+
+/* «Все · Андрей · Юлия» над списком операций */
+function renderWho() {
+  const box = $('ops-who');
+  box.replaceChildren();
+  [['', 'Все'], ['Андрей', '💳 Андрей'], ['Юлия', '👩 Юлия']].forEach(([v, t]) => {
+    const b = el('button', 'who-btn' + ((state.opsWho || '') === v ? ' on' : ''), t);
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String((state.opsWho || '') === v));
+    b.addEventListener('click', () => { state.opsWho = v; haptic('tap'); renderOps(); });
+    box.append(b);
+  });
 }
 
 /* ---------- карточка операции ---------- */
@@ -973,7 +1072,7 @@ function renderSpent() {
   if (pt && pt.num > 0) {                                  // сравнение с прошлым месяцем
     const dp = Math.round((tot - pt.num) / pt.num * 100);
     const less = tot <= pt.num;
-    tb.append(el('div', 'sp-cmp ' + (less ? 'good' : 'bad'),
+    tb.append(el('div', 'sp-cmp',
       (dp === 0 ? '≈ как' : (less ? '▼ на ' + Math.abs(dp) + '% меньше, чем' : '▲ на ' + dp + '% больше, чем')) + ' в ' + prev.label + ' (' + fmt(Math.round(pt.num)) + ' ₾)'));
   }
   const pie = state.spView === 'pie';
@@ -1097,12 +1196,12 @@ function catSub(r) {
   const parts = [];
   if (r.limit) {
     const left = Math.round((r.limit - r.num) * 100) / 100;
-    parts.push(el('span', 'lim-txt lim-' + limLevel(r), left >= 0 ? '🎯 осталось ' + fmt(left) + ' из ' + fmt(r.limit) + ' ₾' : '🎯 перерасход ' + fmt(-left) + ' ₾ (лимит ' + fmt(r.limit) + ')'));
+    parts.push(el('span', 'lim-txt lim-' + limLevel(r), left >= 0 ? 'осталось ' + fmt(left) + ' из ' + fmt(r.limit) + ' ₾' : '⚠ перерасход ' + fmt(-left) + ' ₾ из ' + fmt(r.limit)));
   }
   if (r.prev !== null && r.prev !== undefined) {
     const dlt = Math.round(r.num - r.prev);
-    if (Math.abs(dlt) >= 1) parts.push(el('span', 'delta ' + (dlt > 0 ? 'up' : 'down'), (dlt > 0 ? '▲ +' : '▼ −') + fmt(Math.abs(dlt)) + ' ₾'));
-    else if (r.prev > 0) parts.push(el('span', 'delta', '= как в прошлом'));
+    if (Math.abs(dlt) >= 1) parts.push(el('span', 'delta', 'в прошлом ' + fmt(Math.round(r.prev)) + ' ₾'));
+    else if (r.prev > 0) parts.push(el('span', 'delta', 'как в прошлом'));
   }
   if (!parts.length) return null;
   const box = el('div', 'b-sub');
@@ -1354,6 +1453,9 @@ function renderRecon() {
   $('rc-usd').textContent = d.reserve || '—';
   $('rc-jcard').textContent = d.jcard || '—';
   reconDiff();
+  const cl = (state.ops && state.ops.corr) || [];
+  const lastC = cl.length ? String(cl[cl.length - 1].text || '').match(/^(\d{2})\.(\d{2})/) : null;
+  $('rc-last').textContent = lastC ? '✓ последняя сверка ' + lastC[1] + '.' + lastC[2] : '';
   const corr = (state.ops && state.ops.corr) || [];
   $('rc-corr-wrap').hidden = corr.length === 0;
   const ul = $('rc-corr');
@@ -1423,6 +1525,21 @@ function bind() {
   $('sp-next').addEventListener('click', () => { state.spMonth++; haptic('tap'); renderSpent(); });
   $('op-back').addEventListener('click', closeOp);
   ['rc-card-in', 'rc-jcard-in', 'rc-usd-in'].forEach((id) => $(id).addEventListener('input', reconDiff));
+  // сверка: открыта только одна строка; поле не фокусируем сами — на iPhone (Telegram) программный фокус
+  // ставит курсор без клавиатуры, и потом нажатие на поле её уже не открывает (жалоба владельца 06.12.2026)
+  document.querySelectorAll('.rc-head').forEach((h) => h.addEventListener('click', () => {
+    const body = h.nextElementSibling;
+    const open = body.hidden;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    document.querySelectorAll('.rc-item').forEach((it) => {
+      const b = it.querySelector('.rc-body');
+      const on = open && b === body;
+      b.hidden = !on;
+      it.classList.toggle('open', on);
+    });
+    haptic('tap');
+    $('rc-save-wrap').hidden = !document.querySelector('.rc-body:not([hidden])');
+  }));
   $('rc-save').addEventListener('click', saveRecon);
   $('amount').addEventListener('click', () => { if (!state.amount) { toast('Наберите сумму на кнопках ниже 👇'); bump(); } });
   $('keypad').addEventListener('click', (ev) => {
