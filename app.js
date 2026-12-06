@@ -956,10 +956,39 @@ function openOp(o) {
   openPanel();
 }
 
+/* Кнопки «Сохранить» (сверка, правка, лимиты, удаление): вместо серого кружка по краю самой кнопки бежит
+   светящаяся линия и переливается «Сохраняю…»; успех — кнопка подпрыгивает и зеленеет «✓ Сохранено» (06.12.2026). */
+let lastBtn = null;
+document.addEventListener('click', (e) => { lastBtn = e.target.closest ? e.target.closest('button') : null; }, true);
+function btnBusy(b, text) {
+  if (!b) return;
+  b._sv = { html: b.innerHTML, dis: b.disabled, w: b.style.minWidth };
+  b.style.minWidth = b.offsetWidth + 'px';
+  b.disabled = true;
+  b.classList.add('sv', 'sv-wait');
+  const t = document.createElement('span'); t.className = 'sv-t'; t.textContent = text;
+  b.replaceChildren(t);
+}
+async function btnOk(b, text) {
+  if (!b) return;
+  b.classList.remove('sv-wait'); b.classList.add('sv-ok');
+  b.innerHTML = '<svg class="sv-ck" viewBox="0 0 60 60" aria-hidden="true"><path d="M16 31l9 9 19-20"/></svg>';
+  const t = document.createElement('span'); t.textContent = text; b.append(t);
+  await wait(850);
+}
+function btnRestore(b) {
+  if (!b || !b._sv) return;
+  b.classList.remove('sv', 'sv-wait', 'sv-ok');
+  b.innerHTML = b._sv.html; b.disabled = b._sv.dis; b.style.minWidth = b._sv.w;
+  delete b._sv;
+}
+
 async function runOp(body, okText, busyMode) {
   if (state.busy) return;
   state.busy = true;
-  startBusy(busyMode || 'income', 'Сохраняю…');
+  const btn = lastBtn && lastBtn.isConnected && lastBtn.closest('#op-sheet, #scr-recon') ? lastBtn : null;
+  const del = body.action === 'del';
+  if (btn) btnBusy(btn, del ? 'Удаляю…' : 'Сохраняю…'); else startBusy(busyMode || 'income', 'Сохраняю…');
   try {
     const d = await api(Object.assign({ period: state.period }, body));
     if (!d.ok) {
@@ -967,13 +996,13 @@ async function runOp(body, okText, busyMode) {
       throw new Error(d.error);
     }
     applyOps(d);
-    await stopBusy();
-    closeOp();
     haptic('ok');
+    if (btn) { await btnOk(btn, del ? 'Удалено' : 'Сохранено'); btnRestore(btn); } else await stopBusy();
+    closeOp();
     toast(okText);
     if (!$('scr-spent').hidden) loadSpent();
   } catch (e) {
-    await stopBusy();
+    if (btn) btnRestore(btn); else await stopBusy();
     haptic('err');
     toast(errText(e && e.message), true);
   } finally {
@@ -1304,18 +1333,19 @@ async function saveLimits(lim) {
     clean[c] = v;
   }
   state.busy = true;
-  startBusy('income', 'Сохраняю…');
+  const btn = lastBtn && lastBtn.isConnected ? lastBtn : null;
+  if (btn) btnBusy(btn, 'Сохраняю…'); else startBusy('income', 'Сохраняю…');
   try {
     const d = await api({ action: 'limits', limits: clean });
     if (!d.ok) throw new Error(d.error);
     state.spent = Object.assign({}, state.spent, d);
-    await stopBusy();
+    if (btn) { await btnOk(btn, 'Сохранено'); btnRestore(btn); } else await stopBusy();
     closeOp();
     renderSpent();
     haptic('ok');
     toast('Лимиты сохранены ✓');
   } catch (e) {
-    await stopBusy();
+    if (btn) btnRestore(btn); else await stopBusy();
     haptic('err');
     toast(errText(e && e.message), true);
   } finally {
@@ -1422,12 +1452,15 @@ function ymdLabel(x, full) {
 
 /* потянуть экран вниз — обновить (на вкладках) */
 function initPull() {
+  // «потянуть вниз»: тёмный кружок, кольцо заполняется по мере тяги; обновление — бегущая светящаяся дуга; готово — зелёная галочка
   const ind = el('div', 'ptr');
-  ind.append(el('span', 'ptr-ic', '↻'));
+  ind.innerHTML = '<svg class="ptr-ring" viewBox="0 0 40 40" aria-hidden="true"><circle class="trk" cx="20" cy="20" r="16"/><circle class="arc" cx="20" cy="20" r="16"/></svg>' +
+    '<svg class="ptr-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v12M6.5 11.5 12 17l5.5-5.5"/></svg>' +
+    '<svg class="ptr-ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';
   document.body.append(ind);
   let y0 = null, dy = 0, busy = false;
   const active = () => TAB_SCREENS.find((id) => !$(id).hidden);
-  const reset = () => { ind.style.opacity = ''; ind.style.transform = ''; ind.classList.remove('ready'); };
+  const reset = () => { ind.style.opacity = ''; ind.style.transform = ''; ind.style.removeProperty('--p'); ind.classList.remove('ready', 'done'); };
   document.addEventListener('touchstart', (e) => {
     y0 = null;
     if (busy || state.busy || !active() || !$('op-sheet').hidden || !$('sheet').hidden) return;
@@ -1441,7 +1474,8 @@ function initPull() {
     if (dy <= 0 || window.scrollY > 0) { reset(); return; }
     const p = Math.min(1, dy / 90);
     ind.style.opacity = String(p);
-    ind.style.transform = 'translate(-50%, ' + Math.min(dy * 0.55, 64) + 'px) rotate(' + Math.round(p * 300) + 'deg)';
+    ind.style.transform = 'translate(-50%, ' + Math.min(dy * 0.55, 64) + 'px)';
+    ind.style.setProperty('--p', p.toFixed(3));
     if (p >= 1 && !ind.classList.contains('ready')) { ind.classList.add('ready'); haptic('tap'); }
   }, { passive: true });
   document.addEventListener('touchend', async () => {
@@ -1450,9 +1484,14 @@ function initPull() {
     if (dy < 90) { reset(); return; }
     busy = true;
     ind.classList.add('spin');
-    try { await refreshAll(active()); haptic('ok'); }
+    let ok = false;
+    try { await refreshAll(active()); haptic('ok'); ok = true; }
     catch (e) { toast(errText(e && e.message), true); }
-    finally { busy = false; ind.classList.remove('spin'); reset(); }
+    ind.classList.remove('spin');
+    if (ok) { ind.classList.add('done'); await new Promise((r) => setTimeout(r, 650)); }
+    ind.classList.add('hide');
+    await new Promise((r) => setTimeout(r, 220));
+    busy = false; ind.classList.remove('hide'); reset();
   });
 }
 async function refreshAll(tab) {
