@@ -148,7 +148,6 @@ function refreshMain() {
   $('bal-perday').textContent = d.perDay;
   $('bal-perweek').textContent = perWeek(d);
   $('bal-days').textContent = daysTo25();
-  $('bal-card').textContent = d.card;
   $('bal-jcard').textContent = d.jcard || '—';   // карта Юлии (Сводка Q3)
   renderCats();
   renderAmount();
@@ -200,7 +199,7 @@ function perWeek(d) {
   const day = parseFloat(String(d.perDay || '').replace(/[\s  ]/g, '').replace('−', '-').replace(',', '.'));
   if (!isFinite(day)) return '—';
   let week = day * 7;
-  const free = (Number(d.cardNum) || 0) + (Number(d.cashNum) || 0);
+  const free = Number(d.jcardNum) || 0;   // «можно тратить» — только карта Юлии (07.12.2026)
   const days = day ? Math.round(free / day) : 0;
   if (days > 0 && Math.abs(free / days - day) < 0.006) week = free / days * 7;
   return week.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, ' ') + ' ₾';
@@ -222,7 +221,6 @@ function renderMain() {
   $('bal-perday').textContent = d.perDay;
   $('bal-perweek').textContent = perWeek(d);
   $('bal-days').textContent = daysTo25();
-  $('bal-card').textContent = d.card;
   $('bal-jcard').textContent = d.jcard || '—';   // карта Юлии (Сводка Q3)
   renderCats();
   renderAmount();
@@ -1697,7 +1695,7 @@ function demoKind(r) {
 function demoState() {
   return { ok: true, registered: true, name: 'Андрей', cats: Object.keys(CAT_META),
     catRank: ['Продукты', 'Другое', 'Кафе и рестораны', 'Подписки и связь', 'Одежда и обувь'],
-    cash: fmt(demo.cash) + ' ₾', cashNum: demo.cash, card: fmt(demo.card) + ' ₾', cardNum: demo.card, jcard: '934,90 ₾', usdNum: demo.usd,
+    cash: fmt(demo.cash) + ' ₾', cashNum: demo.cash, card: fmt(demo.card) + ' ₾', cardNum: demo.card, jcard: '934,90 ₾', jcardNum: 934.9, usdNum: demo.usd,
     reserve: fmt(demo.usd) + ' $', rate: demo.rate, perDay: '20,95 ₾', recent: [] };
 }
 function demoOps(period) {
@@ -1751,7 +1749,7 @@ function demoApi(b) {
       const today = 20261202, start = 20261125, net = {}, spent = {};
       demo.rows.forEach((r) => {
         const y = ymdOf(r.date);
-        if (y < start || y > today || r.pay === 'Карта $') return;
+        if (y < start || y > today || r.pay !== 'Карта Юлии') return;
         net[y] = (net[y] || 0) + (r.inc ? r.num : -r.num);
         if (!r.inc && r.cat !== 'Приход') spent[y] = (spent[y] || 0) + r.num;
       });
@@ -1759,7 +1757,7 @@ function demoApi(b) {
       for (let d = new Date(2026, 10, 25); ; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
         const y = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); days.push([y, d]); if (y >= today) break;
       }
-      let free = demo.card + demo.cash; const pts = [];
+      let free = 934.9; const pts = [];   // как на сервере: только карта Юлии
       for (let k = days.length - 1; k >= 0; k--) {
         const [y, d] = days[k];
         const n25 = d.getDate() < 25 ? new Date(d.getFullYear(), d.getMonth(), 25) : new Date(d.getFullYear(), d.getMonth() + 1, 25);

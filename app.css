@@ -167,7 +167,7 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .balance { text-align: center; padding: 10px 12px 10px; }
 .bal-day-label { font-size: 12px; opacity: .85; }
 .bal-day { font-size: 30px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.bal-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+.bal-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .bal-col { min-width: 0; }
 .bal-col-value { white-space: nowrap; }
 @media (max-width: 360px) { .bal-cols { gap: 5px; } .bal-col { padding-left: 6px; padding-right: 6px; } .bal-col-value { font-size: 15px; } }
